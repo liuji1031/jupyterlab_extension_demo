@@ -4,7 +4,7 @@
 
 # Clone or download the repository
 git clone https://github.com/liuji1031/gitlab_setup.git
-cd gitlab-setup
+cd gitlab_setup
 
 # Create development environment file (see ENV_CONFIGURATION.md)
 # uses .env.dev template, modify as needed
@@ -19,7 +19,8 @@ cd gitlab-setup
 # admin user: root
 # admin password: development123
 
+# print the nginx gateway IP
+echo "NGINX GATEWAY IP:"
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}' gitlab-nginx
 
-# 2. Jupyter Notebook
-cd ../jupyter_notebook
-docker compose up -d
+echo "Fill in the nginx gateway IP in the jupyter_notebook/docker-compose.yml file at line 15 and 19"

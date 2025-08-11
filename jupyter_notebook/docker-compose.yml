@@ -12,11 +12,11 @@ x-common-environment: &common-environment
   INCLUDE_METADATA: false
   
   # GitLab Configuration (nginx gateway IP plus port)
-  GIT_SERVER_URL: ${GIT_SERVER_URL:-https://<replace with nginx gateway IP of gitlab server>:8443}
-  GIT_SERVER_ADMIN_TOKEN: ${GIT_SERVER_ADMIN_TOKEN:-NOT_SET}
+  GITLAB_SERVER_URL: ${GIT_SERVER_URL:-https://<nginx gateway IP>:8443}
+  GITLAB_ADMIN_TOKEN: ${GITLAB_ADMIN_TOKEN}
   
   # Provision API URL (nginx gateway IP plus port)
-  PROVISION_API_URL: ${PROVISION_API_URL:-<replace with nginx gateway IP of gitlab server>:5001}
+  PROVISION_API_URL: ${PROVISION_API_URL:-https://<nginx gateway IP>:5001}
   
   # Logging Configuration
   LOG_LEVEL: INFO
@@ -54,12 +54,12 @@ volumes:
     driver: local
 
 services:
-  jupyterlab:
+  jupyterlab-celn:
     image: polusai/notebook:2.1.4-celn
     ports:
       - "8888:8888"
     volumes:
-      - ..:/src  # Keep for development (code changes)
+      # - ..:/src  # Keep for development (code changes)
       - shared_workspace:/workspace  # Shared workspace for notebooks and git repos
     environment:
       <<: *common-environment  # Include all common environment variables
@@ -78,7 +78,7 @@ services:
     ports:
       - "8001:8001"
     volumes:
-      - ../sidecar/src:/app/src  # Keep for development (code changes)
+      # - ../sidecar/src:/app/src  # Keep for development (code changes)
       - shared_workspace:/workspace  # Same shared workspace as JupyterLab
     environment:
       <<: *common-environment  # Include all common environment variables
