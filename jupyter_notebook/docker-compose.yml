@@ -1,0 +1,91 @@
+# Docker Compose configuration for CELN development
+
+# Define common environment variables using YAML anchors
+x-common-environment: &common-environment
+  # Sidecar Service Configuration
+  SIDECAR_HOST: 0.0.0.0
+  SIDECAR_PORT: 8001
+  SIDECAR_SERVICE_NAME: sidecar  # Docker service name for container networking
+  SIDECAR_DEBUG: true
+  
+  # Metadata Configuration
+  INCLUDE_METADATA: false
+  
+  # GitLab Configuration (nginx gateway IP plus port)
+  GIT_SERVER_URL: ${GIT_SERVER_URL:-https://<replace with nginx gateway IP of gitlab server>:8443}
+  GIT_SERVER_ADMIN_TOKEN: ${GIT_SERVER_ADMIN_TOKEN:-NOT_SET}
+  
+  # Provision API URL (nginx gateway IP plus port)
+  PROVISION_API_URL: ${PROVISION_API_URL:-<replace with nginx gateway IP of gitlab server>:5001}
+  
+  # Logging Configuration
+  LOG_LEVEL: INFO
+  
+  # Git Configuration
+  GIT_USER_NAME: ${GIT_USER_NAME:-dev user 1}
+  GIT_USER_EMAIL: ${GIT_USER_EMAIL:-dev1@test.org}
+  GIT_SSL_VERIFY: false
+  SINGLE_REPO_PER_USER: true
+  
+  # Optional GPG key ID
+  GPG_KEY_ID: ${GPG_KEY_ID:-}
+  
+  # Commit Message Configuration
+  COMMIT_MESSAGE_MODE: detailed
+  
+  # Operation Debouncing
+  COMMIT_DEBOUNCE_SECONDS: 0
+  PUSH_DEBOUNCE_SECONDS: 0
+  
+  # Auto-save Configuration
+  AUTO_SAVE_ENABLED: true
+  AUTO_SAVE_INTERVAL_MINUTES: 5
+  
+  # Frontend Configuration
+  CELL_EXECUTION_DETECTION_DELAY_MS: 1000
+  
+  # UI Button Control
+  ENABLE_COMMIT_BUTTON: false
+  ENABLE_PUSH_BUTTON: false
+  ENABLE_LOCK_BUTTON: false
+
+volumes:
+  shared_workspace:
+    driver: local
+
+services:
+  jupyterlab:
+    image: polusai/notebook:2.1.4-celn
+    ports:
+      - "8888:8888"
+    volumes:
+      - ..:/src  # Keep for development (code changes)
+      - shared_workspace:/workspace  # Shared workspace for notebooks and git repos
+    environment:
+      <<: *common-environment  # Include all common environment variables
+      # JupyterLab-specific environment variables
+      JUPYTER_TOKEN: test
+      GRANT_SUDO: yes
+      JUPYTER_ROOT_DIR: /workspace  # Set JupyterLab to start in the shared workspace
+    user: root
+    depends_on:
+      sidecar:
+        condition: service_healthy
+
+  sidecar:
+    image: liuji1031/celn-sidecar:0.1.1
+    container_name: sidecar
+    ports:
+      - "8001:8001"
+    volumes:
+      - ../sidecar/src:/app/src  # Keep for development (code changes)
+      - shared_workspace:/workspace  # Same shared workspace as JupyterLab
+    environment:
+      <<: *common-environment  # Include all common environment variables
+      # No sidecar-specific variables currently needed
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s 
